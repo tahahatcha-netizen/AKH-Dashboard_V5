@@ -26,6 +26,7 @@ async function buildSite() {
   });
   await fs.copyFile(rootBridge, path.join(output, "bridge", "bundleLoader.js"));
   await fs.copyFile(path.join(root, "index.html"), path.join(output, "index.html"));
+  await fs.copyFile(path.join(root, "akh-logo.png"), path.join(output, "akh-logo.png"));
   await fs.cp(path.join(root, "data"), path.join(output, "data"), { recursive: true });
 }
 

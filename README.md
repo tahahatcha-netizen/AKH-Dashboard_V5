@@ -5,6 +5,7 @@ A static web application for viewing your Speckle Revit model (`https://app.spec
 ## Repository Layout
 
 - `index.html` — Self-contained web app with the fixed Speckle WebGL viewer, CSV room-number join engine, inspector, and dashboard.
+- `akh-logo.png` — Header logo displayed by the dashboard.
 - `src/bridge/` — Speckle bundle reader and Viewer loader used for current bundle-based model versions.
 - `scripts/build-site.cjs` — Builds the browser bridge at `bridge/bundleLoader.js` and copies it with the static site to `dist/`.
 - `data/AKH_Hyg_v1.csv` — Hospital room schedule loaded automatically by the dashboard.

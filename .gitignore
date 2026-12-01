@@ -4,6 +4,7 @@ Thumbs.db
 .vscode/
 .idea/
 .claude/
+AKH Logo.png
 *.swp
 node_modules/
 dist/

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Speckle Hospital BIM &amp; CSV Room Dashboard</title>
+  <title>Albertinen Krankenhaus Dashboard</title>
   <script type="importmap">
     {
       "imports": {
@@ -60,16 +60,14 @@
       gap: 10px;
     }
 
-    .brand-badge {
-      width: 34px;
-      height: 34px;
-      border-radius: 8px;
-      background: linear-gradient(135deg, #0284c7, #16a34a);
-      display: grid;
-      place-items: center;
-      font-weight: 700;
-      font-size: 14px;
-      color: #fff;
+    .brand-logo {
+      display: block;
+      width: 130px;
+      max-width: 24vw;
+      height: auto;
+      flex: 0 0 auto;
+      border-radius: 4px;
+      background: #fff;
     }
 
     .brand h1 {
@@ -514,9 +512,9 @@
 <body>
   <header>
     <div class="brand">
-      <div class="brand-badge">HB</div>
+      <img class="brand-logo" src="./akh-logo.png" alt="Albertinen Krankenhaus logo" />
       <div>
-        <h1>Speckle Hospital BIM &amp; CSV Room Dashboard</h1>
+        <h1>Albertinen Krankenhaus Dashboard</h1>
         <p>Model <span class="mono">cdc6ab8d3b / f678e2b160</span> • Interactive building, floor &amp; room dashboard</p>
       </div>
     </div>
