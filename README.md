@@ -6,7 +6,7 @@ A static web application for viewing your Speckle Revit model (`https://app.spec
 
 - `index.html` — Self-contained web app with the fixed Speckle WebGL viewer, CSV room-number join engine, inspector, and dashboard.
 - `src/bridge/` — Speckle bundle reader and Viewer loader used for current bundle-based model versions.
-- `scripts/build-site.cjs` — Bundles the bridge and copies the static site to `dist/`.
+- `scripts/build-site.cjs` — Builds the browser bridge at `bridge/bundleLoader.js` and copies it with the static site to `dist/`.
 - `data/AKH_Hyg_v1.csv` — Hospital room schedule loaded automatically by the dashboard.
 - `data/Logbuch_testv1.csv` — Optional layout logbook with additional room planning fields.
 - `data/sample_rooms.csv` — Sample hospital room schedule keyed by `room_number`.
@@ -24,6 +24,7 @@ A static web application for viewing your Speckle Revit model (`https://app.spec
 ## GitHub Pages Deployment
 
 - For initial setup, enable GitHub Pages in repository **Settings → Pages** and select **GitHub Actions** as the source. Pushes to `main` then trigger the workflow to run `npm ci`, build the static site, and deploy `dist/`.
+- The build also writes `bridge/bundleLoader.js` at the repository root so branch-based Pages builds can load the viewer bridge.
 - The GitHub Pages site and every file in `data/` are publicly accessible; this project includes sample data approved for public access. Do not replace it with confidential or personal data.
 - The app has no built-in authentication. Speckle project permissions are separate from GitHub Pages access.
 - For local testing, run `npm ci` and `npm start`; `server.js` serves the built site at `http://localhost:8080/`.
