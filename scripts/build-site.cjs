@@ -1,0 +1,32 @@
+const fs = require("node:fs/promises");
+const path = require("node:path");
+const { build } = require("esbuild");
+
+const root = path.resolve(__dirname, "..");
+const output = path.join(root, "dist");
+
+async function buildSite() {
+  await fs.rm(output, { recursive: true, force: true });
+  await fs.mkdir(path.join(output, "bridge"), { recursive: true });
+  await build({
+    entryPoints: [path.join(root, "src", "bridge", "bundleLoader.ts")],
+    outfile: path.join(output, "bridge", "bundleLoader.js"),
+    bundle: true,
+    platform: "browser",
+    format: "esm",
+    target: "es2022",
+    external: [
+      "@speckle/objectloader2",
+      "@speckle/viewer",
+      "hyparquet",
+      "hyparquet-compressors"
+    ]
+  });
+  await fs.copyFile(path.join(root, "index.html"), path.join(output, "index.html"));
+  await fs.cp(path.join(root, "data"), path.join(output, "data"), { recursive: true });
+}
+
+buildSite().catch((error) => {
+  console.error(`Site build failed: ${error.message}`);
+  process.exitCode = 1;
+});

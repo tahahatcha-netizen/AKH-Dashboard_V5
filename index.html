@@ -1,0 +1,1804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Speckle Hospital BIM &amp; CSV Room Dashboard</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "@speckle/viewer": "https://esm.sh/@speckle/viewer@2.31.14",
+        "@speckle/objectloader2": "https://esm.sh/@speckle/objectloader2@2.31.14",
+        "hyparquet": "https://esm.sh/hyparquet@1.33.1",
+        "hyparquet-compressors": "https://esm.sh/hyparquet-compressors@1.1.3?external=hyparquet"
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #283548;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --radius: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #0284c7, #16a34a);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 14px;
+      color: #fff;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      background: var(--bg);
+      padding: 4px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 7px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn.active {
+      background: var(--surface-2);
+      color: var(--text);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+    }
+
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      min-height: 0;
+    }
+
+    @media (max-width: 960px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .panel {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .panel-title {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    label {
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    input[type="text"],
+    input[type="password"],
+    select,
+    textarea {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 7px;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-family: inherit;
+    }
+
+    textarea {
+      min-height: 76px;
+      resize: vertical;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .selection-label {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .selection-hint {
+      margin: 0;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .selection-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      max-height: 150px;
+      overflow-y: auto;
+    }
+
+    .selection-buttons button {
+      max-width: 100%;
+      text-align: left;
+      white-space: normal;
+    }
+
+    .selection-buttons button[aria-pressed="true"] {
+      background: #0c4a6e;
+      border-color: #0ea5e9;
+      color: #fff;
+    }
+
+    .selection-state {
+      display: none;
+    }
+
+    button {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      border-radius: 7px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    button:hover {
+      background: #2b3b54;
+    }
+
+    button.primary {
+      background: #0284c7;
+      border-color: #0ea5e9;
+      color: #fff;
+    }
+
+    button.primary:hover {
+      background: #0369a1;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--warn);
+    }
+
+    .dot.ok {
+      background: var(--accent-2);
+    }
+
+    .dot.err {
+      background: var(--danger);
+    }
+
+    .main-area {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      position: relative;
+    }
+
+    .tab-view {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      min-height: 0;
+      padding: 14px;
+      gap: 14px;
+      overflow-y: auto;
+    }
+
+    .tab-view.active {
+      display: flex;
+    }
+
+    .viewer-shell {
+      position: relative;
+      flex: 1;
+      min-height: 440px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    #speckle-canvas-wrap {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .viewer-overlay {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .overlay-card {
+      pointer-events: auto;
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(6px);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .selection-area-window {
+      position: absolute;
+      right: 16px;
+      bottom: 16px;
+      z-index: 5;
+      display: grid;
+      gap: 4px;
+      min-width: 190px;
+      padding: 12px 16px;
+      color: #0f172a;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid #cbd5e1;
+      border-left: 4px solid #0284c7;
+      border-radius: 9px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.18);
+      pointer-events: none;
+    }
+
+    .selection-area-window span {
+      color: #475569;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .selection-area-window strong {
+      font-size: 22px;
+      line-height: 1.2;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .selection-area-window small {
+      color: #64748b;
+      font-size: 11px;
+    }
+
+    .tooltip-3d {
+      position: absolute;
+      pointer-events: none;
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 6px 9px;
+      border-radius: 6px;
+      font-size: 11px;
+      line-height: 1.45;
+      white-space: pre-line;
+      max-width: 280px;
+      z-index: 10;
+      display: none;
+    }
+
+    .selection-summary {
+      padding: 10px 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 13px;
+    }
+
+    .inspector-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
+    }
+
+    .kv-list {
+      font-size: 12px;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 6px 10px;
+    }
+
+    .kv-list dt {
+      color: var(--muted);
+    }
+
+    .kv-list dd {
+      margin: 0;
+      word-break: break-word;
+    }
+
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 10px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+    }
+
+    .kpi-label {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .kpi-value {
+      font-size: 22px;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: flex-end;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+    }
+
+    .table-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    th, td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    th {
+      background: var(--surface-2);
+      color: var(--muted);
+      font-weight: 600;
+      position: sticky;
+      top: 0;
+    }
+
+    tr.selected-row {
+      background: rgba(56, 189, 248, 0.16);
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+    }
+
+    .log-box {
+      background: #070b14;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px;
+      font-size: 11px;
+      color: var(--muted);
+      max-height: 130px;
+      overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-badge">HB</div>
+      <div>
+        <h1>Speckle Hospital BIM &amp; CSV Room Dashboard</h1>
+        <p>Model <span class="mono">cdc6ab8d3b / f678e2b160</span> • Interactive building, floor &amp; room dashboard</p>
+      </div>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="viewer">3D Viewport &amp; Inspector</button>
+      <button class="tab-btn" data-tab="csv">CSV Data</button>
+      <button class="tab-btn" data-tab="dashboard">Dashboard</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <aside class="sidebar">
+      <div class="panel">
+        <div class="panel-title">
+          <span>Speckle Model</span>
+          <span class="status-pill"><span id="modeDot" class="dot"></span><span id="modeLabel">Loading model</span></span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">
+          <span>Building &amp; Floor Selection</span>
+          <span id="joinSummary" class="mono">0 / 0</span>
+        </div>
+        <p class="selection-hint">Building, Etage, and room selections highlight matching objects in the model.</p>
+        <div class="selection-label">Building Name</div>
+        <div id="buildingButtons" class="selection-buttons" role="group" aria-label="Select building"></div>
+        <select id="buildingSelect" class="selection-state" aria-hidden="true" tabindex="-1">
+          <option value="">-- Choose Building --</option>
+        </select>
+        <div class="selection-label">Etage</div>
+        <div id="buildingFloorButtons" class="selection-buttons" role="group" aria-label="Select Etage"></div>
+        <select id="buildingFloorSelect" class="selection-state" aria-hidden="true" tabindex="-1" disabled>
+          <option value="">-- Choose Floor --</option>
+        </select>
+        <label>
+          <span class="selection-label">Room</span>
+          <select id="buildingRoomSelect" disabled><option value="">Choose building and floor first</option></select>
+        </label>
+        <div id="selectedRoomCard" class="kv-list">
+          <dt>Status</dt><dd>No room selected</dd>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Activity Log</div>
+        <div id="activityLog" class="log-box"></div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <!-- TAB 1: 3D VIEWPORT & INSPECTOR -->
+      <section id="tab-viewer" class="tab-view active">
+        <div class="viewer-shell">
+          <div id="speckle-canvas-wrap"></div>
+          <div id="tooltip3d" class="tooltip-3d"></div>
+
+          <div class="viewer-overlay">
+            <div class="overlay-card">
+              <span id="activeViewCaption">Loading Speckle model...</span>
+            </div>
+          </div>
+          <div class="selection-area-window" aria-live="polite">
+            <span>Selected total area (Speckle)</span>
+            <strong id="viewerSelectionArea">—</strong>
+            <small id="viewerSelectionAreaHint">Area values come from Speckle room properties.</small>
+          </div>
+        </div>
+
+        <div class="inspector-grid">
+          <div class="panel">
+            <div class="panel-title">Linked CSV Room Details</div>
+            <dl id="csvDetailList" class="kv-list"></dl>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: CSV DATA -->
+      <section id="tab-csv" class="tab-view">
+        <div class="panel">
+          <div class="panel-title">Hospital Rooms CSV Loader</div>
+          <div class="btn-row">
+            <input id="csvFileInput" type="file" accept=".csv,text/csv" style="max-width:280px;" />
+            <button id="loadSampleCsvBtn" type="button">Load Sample CSV</button>
+            <button id="loadLayoutLogbookBtn" type="button">Load Layout Logbook</button>
+            <label style="flex-direction:row;align-items:center;gap:6px;margin-left:auto;">
+              <span>Room Number Column:</span>
+              <select id="roomNumberColSelect" style="width:auto;min-width:150px;"></select>
+            </label>
+          </div>
+          <label>
+            Raw CSV Content (Edit or Paste)
+            <textarea id="csvRawText" style="min-height:130px;"></textarea>
+          </label>
+          <p id="csvLoadStatus" role="status" style="margin:0;color:var(--muted);"></p>
+          <div class="btn-row">
+            <button id="applyCsvBtn" class="primary" type="button">Parse &amp; Link Rooms</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead id="csvPreviewHead"></thead>
+            <tbody id="csvPreviewBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 3: DASHBOARD -->
+      <section id="tab-dashboard" class="tab-view">
+        <div class="kpi-row">
+          <div class="kpi-card">
+            <div class="kpi-label">Rooms in Selection</div>
+            <div class="kpi-value" id="kpiTotalRooms">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Model Items in Scope</div>
+            <div class="kpi-value" id="kpiMatchedRooms">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Selected Area from Speckle (m²)</div>
+            <div class="kpi-value" id="kpiTotalArea">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Stations / Departments</div>
+            <div class="kpi-value" id="kpiStationCount">0</div>
+          </div>
+        </div>
+        <div id="selectionSummary" class="selection-summary">All buildings</div>
+
+        <div class="filter-bar">
+          <label style="min-width:160px;">
+            Department
+            <select id="filterDept"><option value="">All Departments</option></select>
+          </label>
+          <label style="min-width:140px;">
+            Status
+            <select id="filterStatus"><option value="">All Statuses</option></select>
+          </label>
+          <label style="flex:1;min-width:180px;">
+            Search Room / Name / Equipment
+            <input id="filterSearch" type="text" placeholder="e.g. 201, Surgery, CT..." />
+          </label>
+          <button id="clearFiltersBtn" type="button">Clear Filters</button>
+        </div>
+        <select id="filterBuilding" class="selection-state" aria-hidden="true" tabindex="-1"></select>
+        <select id="filterFloor" class="selection-state" aria-hidden="true" tabindex="-1"></select>
+
+        <div class="table-wrap" style="flex:1;">
+          <table>
+            <thead id="dashTableHead"></thead>
+            <tbody id="dashTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module">
+    import {
+      Viewer,
+      DefaultViewerParams,
+      CameraController,
+      SpeckleLoader,
+      UrlHelper,
+      ViewerEvent,
+      InputEvent,
+      SelectionExtension
+    } from "@speckle/viewer";
+    import { loadBundleVersion } from "./bridge/bundleLoader.js";
+
+    const SPECKLE_SERVER_URL = "https://app.speckle.systems";
+    const SPECKLE_PROJECT_ID = "cdc6ab8d3b";
+    const SPECKLE_MODEL_ID = "f678e2b160";
+    const SPECKLE_MODEL_URL = `${SPECKLE_SERVER_URL}/projects/${SPECKLE_PROJECT_ID}/models/${SPECKLE_MODEL_ID}`;
+
+    const DEFAULT_CSV = `room_number,room_name,department,floor,area_sqm,hvac_zone,occupancy_status,equipment_notes
+101,Main Emergency Triage,Emergency,Level 1,42.5,Zone-A1,Active,Triage vitals stations & ECG
+102,Resuscitation Bay 1,Emergency,Level 1,58.0,Zone-A1,Occupied,Defibrillator; ventilator; trauma boom
+104,Diagnostic Imaging CT-1,Radiology,Level 1,64.2,Zone-B2,Active,128-slice CT scanner & lead shielding
+108,Outpatient Consult A,Outpatient,Level 1,28.4,Zone-A2,Available,Exam bed; wall diagnostic set
+201,Surgical Suite 1,Surgery,Level 2,72.0,Zone-C1,Active,Laminar airflow; anesthesia & surgical lights
+202,Surgical Suite 2,Surgery,Level 2,71.5,Zone-C1,Available,Hybrid OR prep & C-arm power
+205,Post-Anesthesia Recovery,Surgery,Level 2,85.0,Zone-C2,Active,6 recovery bays with central telemetry
+210,Inpatient Ward Room 210,Inpatient Care,Level 2,34.0,Zone-D1,Occupied,Electric ICU/med-surg bed; nurse call`;
+
+    const state = {
+      csvHeaders: [],
+      csvRows: [],
+      roomCol: "room_number",
+      csvColumns: {},
+      roomMap: new Map(),
+      selectedRoom: null,
+      selectedRecord: null,
+      buildingChoices: new Map(),
+      speckleViewer: null,
+      speckleModelActive: false,
+      modelRoomNumbers: new Set(),
+      modelNodeIdsByRoom: new Map(),
+      modelAreaByRoom: new Map(),
+      selectionExtension: null,
+      hoverFrame: 0,
+      hoverEvent: null
+    };
+
+    const dom = {
+      modeDot: document.getElementById("modeDot"),
+      modeLabel: document.getElementById("modeLabel"),
+      activityLog: document.getElementById("activityLog"),
+      speckleCanvasWrap: document.getElementById("speckle-canvas-wrap"),
+      tooltip3d: document.getElementById("tooltip3d"),
+      activeViewCaption: document.getElementById("activeViewCaption"),
+      csvDetailList: document.getElementById("csvDetailList"),
+      buildingButtons: document.getElementById("buildingButtons"),
+      buildingFloorButtons: document.getElementById("buildingFloorButtons"),
+      buildingSelect: document.getElementById("buildingSelect"),
+      buildingFloorSelect: document.getElementById("buildingFloorSelect"),
+      buildingRoomSelect: document.getElementById("buildingRoomSelect"),
+      selectedRoomCard: document.getElementById("selectedRoomCard"),
+      joinSummary: document.getElementById("joinSummary"),
+      csvFileInput: document.getElementById("csvFileInput"),
+      csvLoadStatus: document.getElementById("csvLoadStatus"),
+      loadSampleCsvBtn: document.getElementById("loadSampleCsvBtn"),
+      loadLayoutLogbookBtn: document.getElementById("loadLayoutLogbookBtn"),
+      roomNumberColSelect: document.getElementById("roomNumberColSelect"),
+      csvRawText: document.getElementById("csvRawText"),
+      applyCsvBtn: document.getElementById("applyCsvBtn"),
+      csvPreviewHead: document.getElementById("csvPreviewHead"),
+      csvPreviewBody: document.getElementById("csvPreviewBody"),
+      kpiTotalRooms: document.getElementById("kpiTotalRooms"),
+      kpiMatchedRooms: document.getElementById("kpiMatchedRooms"),
+      kpiTotalArea: document.getElementById("kpiTotalArea"),
+      viewerSelectionArea: document.getElementById("viewerSelectionArea"),
+      viewerSelectionAreaHint: document.getElementById("viewerSelectionAreaHint"),
+      kpiStationCount: document.getElementById("kpiStationCount"),
+      selectionSummary: document.getElementById("selectionSummary"),
+      filterBuilding: document.getElementById("filterBuilding"),
+      filterDept: document.getElementById("filterDept"),
+      filterFloor: document.getElementById("filterFloor"),
+      filterStatus: document.getElementById("filterStatus"),
+      filterSearch: document.getElementById("filterSearch"),
+      clearFiltersBtn: document.getElementById("clearFiltersBtn"),
+      dashTableHead: document.getElementById("dashTableHead"),
+      dashTableBody: document.getElementById("dashTableBody")
+    };
+
+    function log(msg) {
+      const time = new Date().toLocaleTimeString([], { hour12: false });
+      const line = document.createElement("div");
+      line.textContent = `[${time}] ${msg}`;
+      dom.activityLog.appendChild(line);
+      dom.activityLog.scrollTop = dom.activityLog.scrollHeight;
+    }
+
+    function setStatus(type, label) {
+      dom.modeDot.className = `dot ${type}`;
+      dom.modeLabel.textContent = label;
+    }
+
+    function describeSpeckleViewerError(error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (/\b404\b/.test(message)) {
+        return "Model data returned 404. Confirm the Speckle model is accessible.";
+      }
+      return message;
+    }
+
+    function normalizeRoom(val) {
+      return String(val ?? "").trim().toLowerCase();
+    }
+
+    function normalizeColumnName(value) {
+      return String(value ?? "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, "");
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      })[char]);
+    }
+
+    function decodeCsvBytes(buffer) {
+      const bytes = new Uint8Array(buffer);
+      try {
+        return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+      } catch {
+        const dosGerman = {
+          0x81: "ü",
+          0x82: "é",
+          0x84: "ä",
+          0x8e: "Ä",
+          0x94: "ö",
+          0x99: "Ö",
+          0x9a: "Ü",
+          0xe1: "ß",
+          0xfd: "²"
+        };
+        const windows1252 = new TextDecoder("windows-1252");
+        return Array.from(bytes, (byte) =>
+          dosGerman[byte] || windows1252.decode(Uint8Array.of(byte))
+        ).join("");
+      }
+    }
+
+    function getCsvColumn(kind) {
+      const aliases = {
+        room: ["room_number", "room number", "roomnumber", "room no", "raumnummer"],
+        roomName: ["room_name", "room name", "name", "raumbezeichnung"],
+        building: ["building_name", "building name", "gebäudename"],
+        buildingCode: ["building_code", "building code", "gebäude"],
+        department: ["department", "fachbereich"],
+        floor: ["floor", "etage"],
+        area: ["area_sqm", "area", "floor area", "flaeche", "akh m²"],
+        status: ["occupancy_status", "status", "belegungsstatus"]
+      };
+      const names = aliases[kind] || [];
+      return state.csvHeaders.find((header) =>
+        names.some((name) => normalizeColumnName(name) === normalizeColumnName(header))
+      ) || "";
+    }
+
+    function collectCsvRoomNumbers(value, matches = new Set(), visited = new WeakSet()) {
+      if (typeof value === "string" || typeof value === "number") {
+        const key = normalizeRoom(value);
+        if (/\d/.test(key) && state.roomMap.has(key)) matches.add(key);
+        return matches;
+      }
+      if (!value || typeof value !== "object" || visited.has(value)) return matches;
+      visited.add(value);
+      for (const [key, child] of Object.entries(value)) {
+        if (key !== "children" && key !== "elements") {
+          collectCsvRoomNumbers(child, matches, visited);
+        }
+      }
+      return matches;
+    }
+
+    function collectModelAreaValues(value, results = [], visited = new WeakSet()) {
+      if (!value || typeof value !== "object" || visited.has(value)) return results;
+      visited.add(value);
+      for (const [key, child] of Object.entries(value)) {
+        if (key === "children" || key === "elements" || key === "displayValue") continue;
+        if (normalizeColumnName(key) === "area") {
+          const numericValue = typeof child === "number"
+            ? child
+            : typeof child === "string"
+              ? Number(child.replace(",", "."))
+              : NaN;
+          if (Number.isFinite(numericValue) && numericValue >= 0) results.push(numericValue);
+        }
+        if (child && typeof child === "object") collectModelAreaValues(child, results, visited);
+      }
+      return results;
+    }
+
+    function refreshSpeckleRoomIndex() {
+      const roomNumbers = new Set();
+      const nodeIdsByRoom = new Map();
+      const csvIdentitiesByRoom = new Map();
+      const areaCandidatesByIdentity = new Map();
+      for (const row of state.csvRows) {
+        const roomNumber = normalizeRoom(row[state.roomCol]);
+        if (!roomNumber) continue;
+        if (!csvIdentitiesByRoom.has(roomNumber)) csvIdentitiesByRoom.set(roomNumber, new Set());
+        csvIdentitiesByRoom.get(roomNumber).add(getRoomIdentity(row));
+      }
+      const root = state.speckleViewer?.getWorldTree()?.root;
+      if (root) {
+        const pending = [root];
+        while (pending.length) {
+          const node = pending.pop();
+          const raw = node.model?.raw;
+          const nodeRoomNumbers = collectCsvRoomNumbers(raw);
+          const modelAreas = new Set(collectModelAreaValues(raw));
+          if (modelAreas.size === 1) {
+            const area = modelAreas.values().next().value;
+            for (const roomNumber of nodeRoomNumbers) {
+              const identities = csvIdentitiesByRoom.get(roomNumber);
+              if (!identities || identities.size !== 1) continue;
+              const [identity] = identities;
+              if (!areaCandidatesByIdentity.has(identity)) areaCandidatesByIdentity.set(identity, new Set());
+              areaCandidatesByIdentity.get(identity).add(area);
+            }
+          }
+          const nodeId = node.model?.id;
+          for (const roomNumber of nodeRoomNumbers) {
+            roomNumbers.add(roomNumber);
+            if (nodeId) {
+              if (!nodeIdsByRoom.has(roomNumber)) nodeIdsByRoom.set(roomNumber, new Set());
+              nodeIdsByRoom.get(roomNumber).add(nodeId);
+            }
+          }
+          pending.push(...(node.children || []));
+        }
+      }
+      const modelAreaByRoom = new Map();
+      for (const [identity, areas] of areaCandidatesByIdentity) {
+        if (areas.size === 1) modelAreaByRoom.set(identity, areas.values().next().value);
+      }
+      state.modelRoomNumbers = roomNumbers;
+      state.modelNodeIdsByRoom = nodeIdsByRoom;
+      state.modelAreaByRoom = modelAreaByRoom;
+      state.speckleModelActive = Boolean(root);
+      if (state.selectedRecord) syncModelSelectionForRows([state.selectedRecord]);
+      else if (state.selectedRoom) syncModelSelectionForRows(state.roomMap.get(normalizeRoom(state.selectedRoom)) || []);
+      else syncFilteredModelSelection();
+      renderDashboard();
+      log(`Found ${roomNumbers.size} matching CSV room IDs in the Speckle model.`);
+    }
+
+    function getModelObjectIdsForRows(rows) {
+      const ids = new Set();
+      for (const row of rows) {
+        const key = normalizeRoom(row[state.roomCol]);
+        for (const id of state.modelNodeIdsByRoom.get(key) || []) ids.add(id);
+      }
+      return [...ids];
+    }
+
+    function syncModelSelectionForRows(rows) {
+      if (!state.speckleModelActive || !state.selectionExtension) return 0;
+      const ids = getModelObjectIdsForRows(rows);
+      if (ids.length) state.selectionExtension.selectObjects(ids);
+      else state.selectionExtension.clearSelection();
+      return ids.length;
+    }
+
+    function showModelTooltip(roomNumber, row, pointerEvent) {
+      const name = state.csvColumns.roomName ? row[state.csvColumns.roomName] : "";
+      const station = state.csvColumns.department ? row[state.csvColumns.department] : "";
+      const building = state.csvColumns.building ? row[state.csvColumns.building] : "";
+      const floor = state.csvColumns.floor ? row[state.csvColumns.floor] : "";
+      const area = state.csvColumns.area ? row[state.csvColumns.area] : "";
+      const lines = [
+        `Room ${roomNumber}`,
+        name && `Name: ${name}`,
+        station && `Station: ${station}`,
+        building && `Building: ${building}`,
+        floor && `Etage: ${floor}`,
+        area && `Area: ${area} m²`
+      ].filter(Boolean);
+
+      dom.tooltip3d.textContent = lines.join("\n");
+      const rect = dom.tooltip3d.parentElement.getBoundingClientRect();
+      dom.tooltip3d.style.left = `${pointerEvent.clientX - rect.left + 12}px`;
+      dom.tooltip3d.style.top = `${pointerEvent.clientY - rect.top + 12}px`;
+      dom.tooltip3d.style.display = "block";
+    }
+
+    function handleSpecklePointerMove(pointer) {
+      state.hoverEvent = pointer.event;
+      if (state.hoverFrame) return;
+      state.hoverFrame = requestAnimationFrame(() => {
+        state.hoverFrame = 0;
+        const pointerEvent = state.hoverEvent;
+        state.hoverEvent = null;
+        if (!pointerEvent || !state.speckleViewer) return;
+
+        const point = state.speckleViewer.getRenderer().screenToNDC(
+          pointerEvent.clientX,
+          pointerEvent.clientY
+        );
+        const result = state.speckleViewer.query({ operation: "Pick", point });
+        const picked = result?.objects?.[0];
+        let roomNumber = picked?.object
+          ? [...collectCsvRoomNumbers(picked.object)][0]
+          : "";
+        if (!roomNumber && picked?.guid) {
+          const nodes = state.speckleViewer.getWorldTree().findId(picked.guid) || [];
+          for (const node of nodes) {
+            roomNumber = [...collectCsvRoomNumbers(node.model?.raw)][0];
+            if (roomNumber) break;
+          }
+        }
+
+        const row = roomNumber ? state.roomMap.get(roomNumber)?.[0] : null;
+        if (row) showModelTooltip(roomNumber, row, pointerEvent);
+        else dom.tooltip3d.style.display = "none";
+      });
+    }
+
+    function handleSpeckleObjectClicked(selection) {
+      const hit = selection?.hits?.[0]?.node;
+      if (!hit) {
+        selectRoomByNumber("");
+        return;
+      }
+      for (let node = hit; node; node = node.parent) {
+        const roomNumbers = [...collectCsvRoomNumbers(node.model?.raw)];
+        if (roomNumbers.length) {
+          selectRoomByNumber(roomNumbers[0]);
+          return;
+        }
+      }
+
+      state.selectedRoom = "";
+      const raw = hit?.model?.raw || {};
+      const objectName = raw.name || raw.Name || "Selected Speckle object";
+      const details = `<dt>Speckle Object</dt><dd>${escapeHtml(objectName)}</dd><dt>CSV Match</dt><dd>No matching room number found on this object.</dd>`;
+      dom.selectedRoomCard.innerHTML = details;
+      dom.csvDetailList.innerHTML = details;
+      state.selectedRoom = "";
+      state.selectedRecord = null;
+      renderDashboard();
+    }
+
+    async function trySpeckleViewerSdk() {
+      const resourceUrl = new URL(SPECKLE_MODEL_URL);
+      state.speckleModelActive = false;
+      state.modelRoomNumbers.clear();
+      state.modelNodeIdsByRoom.clear();
+      state.selectionExtension?.clearSelection();
+      renderDashboard();
+      dom.speckleCanvasWrap.style.display = "block";
+      dom.activeViewCaption.textContent = "Loading Speckle model...";
+      setStatus("", "Loading model");
+
+      if (!state.speckleViewer) {
+        state.speckleViewer = new Viewer(dom.speckleCanvasWrap, DefaultViewerParams);
+        await state.speckleViewer.init();
+        if (!state.speckleViewer.hasExtension(CameraController)) {
+          state.speckleViewer.createExtension(CameraController);
+        }
+        if (!state.speckleViewer.hasExtension(SelectionExtension)) {
+          state.speckleViewer.createExtension(SelectionExtension);
+        }
+        state.selectionExtension = state.speckleViewer.getExtension(SelectionExtension);
+        state.speckleViewer.on(ViewerEvent.ObjectClicked, handleSpeckleObjectClicked);
+        state.speckleViewer.getRenderer().input.on(InputEvent.PointerMove, handleSpecklePointerMove);
+        dom.speckleCanvasWrap.addEventListener("pointerleave", () => {
+          state.hoverEvent = null;
+          dom.tooltip3d.style.display = "none";
+        });
+      }
+
+      const urls = await UrlHelper.getResourceUrls(resourceUrl.toString());
+      if (!urls.length) throw new Error("Speckle model URL did not resolve to a viewer resource.");
+      for (const resUrl of urls) {
+        const resource = new URL(resUrl);
+        const referencedObject = decodeURIComponent(resource.pathname.split("/").filter(Boolean).pop() || "");
+        const bundlePrefix = `bundle.${SPECKLE_PROJECT_ID}.${SPECKLE_MODEL_ID}.`;
+        if (referencedObject.startsWith("bundle.")) {
+          if (!referencedObject.startsWith(bundlePrefix)) {
+            throw new Error("Could not identify the version in the Speckle bundle reference.");
+          }
+          const versionId = referencedObject.slice(bundlePrefix.length);
+          if (!versionId) throw new Error("Speckle bundle reference is missing its version ID.");
+          dom.activeViewCaption.textContent = "Reading Speckle model bundle...";
+          const loaded = await loadBundleVersion({
+            tree: state.speckleViewer.getWorldTree(),
+            ref: {
+              serverUrl: resourceUrl.origin,
+              projectId: SPECKLE_PROJECT_ID,
+              modelId: SPECKLE_MODEL_ID,
+              versionId
+            },
+            projection: { properties: true }
+          });
+          await state.speckleViewer.loadObject(loaded.loader, true);
+          log(`Loaded bundle with ${loaded.bundle.objectAppIds.size} model objects.`);
+          if (loaded.report.skipped.size) {
+            log(`Some bundle geometry was not displayed: ${[...loaded.report.skipped.keys()].join(", ")}.`);
+          }
+        } else {
+          const loader = new SpeckleLoader(
+            state.speckleViewer.getWorldTree(),
+            resUrl
+          );
+          await state.speckleViewer.loadObject(loader, true);
+        }
+      }
+
+      refreshSpeckleRoomIndex();
+      dom.activeViewCaption.textContent = `Speckle Model (${SPECKLE_MODEL_ID})`;
+      setStatus("ok", "WebGL Active");
+      log("Loaded model into @speckle/viewer.");
+      return true;
+    }
+
+    async function loadSpeckleModel() {
+      try {
+        await trySpeckleViewerSdk();
+      } catch (error) {
+        state.speckleModelActive = false;
+        state.modelRoomNumbers.clear();
+        state.modelNodeIdsByRoom.clear();
+        state.selectionExtension?.clearSelection();
+        dom.activeViewCaption.textContent = "Could not load the Speckle model.";
+        setStatus("err", "Model unavailable");
+        log(`Speckle model load failed: ${describeSpeckleViewerError(error)}`);
+        renderDashboard();
+      }
+    }
+
+    function detectCsvDelimiter(text) {
+      const counts = new Map([[";", 0], [",", 0], ["\t", 0]]);
+      let inQuotes = false;
+      let fieldStart = true;
+      for (let i = 0; i < text.length; i++) {
+        const char = text[i];
+        if (char === '"' && inQuotes && text[i + 1] === '"') {
+          i++;
+        } else if (char === '"' && (inQuotes || fieldStart)) {
+          inQuotes = !inQuotes;
+        } else if (!inQuotes && (char === "\n" || char === "\r")) {
+          break;
+        } else if (!inQuotes && counts.has(char)) {
+          counts.set(char, counts.get(char) + 1);
+          fieldStart = true;
+        } else if (!inQuotes && char.trim()) {
+          fieldStart = false;
+        }
+      }
+      return [...counts.entries()].sort((a, b) => b[1] - a[1])[0][0];
+    }
+
+    function parseCsvText(csvText) {
+      const text = String(csvText ?? "").replace(/^\uFEFF/, "");
+      if (!text.trim()) return { headers: [], rows: [] };
+
+      const delimiter = detectCsvDelimiter(text);
+      const records = [];
+      let record = [];
+      let field = "";
+      let inQuotes = false;
+
+      for (let i = 0; i < text.length; i++) {
+        const char = text[i];
+        if (char === '"' && inQuotes && text[i + 1] === '"') {
+          field += '"';
+          i++;
+        } else if (char === '"' && (inQuotes || field.trim() === "")) {
+          inQuotes = !inQuotes;
+        } else if (!inQuotes && char === delimiter) {
+          record.push(field.trim());
+          field = "";
+        } else if (!inQuotes && (char === "\n" || char === "\r")) {
+          record.push(field.trim());
+          if (record.some((value) => value !== "")) records.push(record);
+          record = [];
+          field = "";
+          if (char === "\r" && text[i + 1] === "\n") i++;
+        } else {
+          field += char;
+        }
+      }
+
+      if (inQuotes) throw new Error("CSV contains an unclosed quoted field.");
+      record.push(field.trim());
+      if (record.some((value) => value !== "")) records.push(record);
+      if (records.length === 0) return { headers: [], rows: [] };
+
+      const headers = records[0].map((header) => header.trim());
+      if (headers.some((header) => !header)) throw new Error("CSV headers cannot be empty.");
+      const rows = records.slice(1).map((values) => {
+        const row = Object.create(null);
+        headers.forEach((header, index) => {
+          row[header] = values[index] ?? "";
+        });
+        return row;
+      });
+
+      return { headers, rows };
+    }
+
+    function applyCsvData(rawText, preferredCol) {
+      const { headers, rows } = parseCsvText(rawText);
+      if (!headers.length) throw new Error("CSV must contain a header row.");
+      state.selectionExtension?.clearSelection();
+
+      state.csvHeaders = headers;
+      state.csvRows = rows;
+      state.csvColumns = {
+        roomName: getCsvColumn("roomName"),
+        building: getCsvColumn("building") || getCsvColumn("buildingCode"),
+        buildingCode: getCsvColumn("buildingCode"),
+        department: getCsvColumn("department"),
+        floor: getCsvColumn("floor"),
+        area: getCsvColumn("area"),
+        status: getCsvColumn("status")
+      };
+
+      dom.roomNumberColSelect.innerHTML = headers
+        .map((h) => `<option value="${escapeHtml(h)}">${escapeHtml(h)}</option>`)
+        .join("");
+
+      const chosen =
+        preferredCol && headers.includes(preferredCol)
+          ? preferredCol
+          : getCsvColumn("room") || headers[0];
+      state.roomCol = chosen;
+      dom.roomNumberColSelect.value = chosen;
+      state.selectedRoom = "";
+      state.selectedRecord = null;
+
+      state.roomMap.clear();
+      for (const r of rows) {
+        const key = normalizeRoom(r[chosen]);
+        if (key) {
+          if (!state.roomMap.has(key)) state.roomMap.set(key, []);
+          state.roomMap.get(key).push(r);
+        }
+      }
+
+      renderCsvPreview();
+      populateFiltersAndSelectors();
+      renderSelectedRoomRecords([]);
+      if (state.speckleModelActive) refreshSpeckleRoomIndex();
+      else renderDashboard();
+      log(`Linked ${rows.length} CSV rows using column "${chosen}".`);
+      return rows.length;
+    }
+
+    function renderCsvPreview() {
+      if (!state.csvHeaders.length) {
+        dom.csvPreviewHead.innerHTML = "";
+        dom.csvPreviewBody.innerHTML = "";
+        return;
+      }
+      dom.csvPreviewHead.innerHTML = `<tr>${state.csvHeaders.map((h) => `<th>${escapeHtml(h)}</th>`).join("")}</tr>`;
+      dom.csvPreviewBody.innerHTML = state.csvRows
+        .map(
+          (r) =>
+            `<tr>${state.csvHeaders.map((h) => `<td>${escapeHtml(r[h])}</td>`).join("")}</tr>`
+        )
+        .join("");
+    }
+
+    function getBuildingKey(row) {
+      if (!state.csvColumns.building) return "";
+      const name = String(row[state.csvColumns.building] ?? "").trim();
+      const codeColumn = state.csvColumns.buildingCode === state.csvColumns.building
+        ? ""
+        : state.csvColumns.buildingCode;
+      const code = String(row[codeColumn] ?? "").trim();
+      return name || code ? JSON.stringify([name, code]) : "";
+    }
+
+    function getBuildingLabel(building) {
+      return building.name && building.code && building.name !== building.code
+        ? `${building.name} (${building.code})`
+        : building.name || building.code;
+    }
+
+    function updateBuildingRooms() {
+      const building = state.buildingChoices.get(dom.buildingSelect.value);
+      const floor = dom.buildingFloorSelect.value;
+      if (!building || !floor || !state.roomCol) {
+        dom.buildingRoomSelect.innerHTML = `<option value="">Choose building and floor first</option>`;
+        dom.buildingRoomSelect.disabled = true;
+        return;
+      }
+
+      const rooms = state.csvRows
+        .map((row, index) => ({ row, index }))
+        .filter(({ row }) =>
+          getBuildingKey(row) === dom.buildingSelect.value &&
+          String(row[state.csvColumns.floor] ?? "").trim() === floor
+        )
+        .sort((a, b) => {
+          const roomOrder = String(a.row[state.roomCol] ?? "").localeCompare(
+            String(b.row[state.roomCol] ?? ""),
+            undefined,
+            { numeric: true, sensitivity: "base" }
+          );
+          if (roomOrder) return roomOrder;
+          return String(a.row[state.csvColumns.roomName] ?? "").localeCompare(
+            String(b.row[state.csvColumns.roomName] ?? "")
+          );
+        });
+
+      const roomCounts = new Map();
+      for (const { row } of rooms) {
+        const key = normalizeRoom(row[state.roomCol]);
+        roomCounts.set(key, (roomCounts.get(key) || 0) + 1);
+      }
+
+      dom.buildingRoomSelect.innerHTML =
+        `<option value="">-- Choose Room --</option>` +
+        rooms.map(({ row, index }) => {
+          const roomNumber = String(row[state.roomCol] ?? "").trim();
+          const roomName = state.csvColumns.roomName
+            ? String(row[state.csvColumns.roomName] ?? "").trim()
+            : "";
+          const duplicateSuffix = roomCounts.get(normalizeRoom(roomNumber)) > 1
+            ? ` (record ${index + 1})`
+            : "";
+          const label = `${roomNumber}${roomName ? ` — ${roomName}` : ""}${duplicateSuffix}`;
+          return `<option value="${index}">${escapeHtml(label)}</option>`;
+        }).join("");
+      dom.buildingRoomSelect.disabled = rooms.length === 0;
+    }
+
+    function updateBuildingFloors() {
+      const selectedBuilding = state.buildingChoices.get(dom.buildingSelect.value);
+      const previousFloor = dom.buildingFloorSelect.value;
+      const floors = selectedBuilding && state.csvColumns.floor
+        ? [...new Set(state.csvRows
+          .filter((row) => getBuildingKey(row) === dom.buildingSelect.value)
+          .map((row) => String(row[state.csvColumns.floor] ?? "").trim())
+          .filter(Boolean))]
+          .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }))
+        : [];
+
+      dom.buildingFloorSelect.innerHTML =
+        `<option value="">-- Choose Floor --</option>` +
+        floors.map((floor) => `<option value="${escapeHtml(floor)}">${escapeHtml(floor)}</option>`).join("");
+      dom.buildingFloorSelect.disabled = floors.length === 0;
+      if (floors.includes(previousFloor)) dom.buildingFloorSelect.value = previousFloor;
+      updateBuildingRooms();
+    }
+
+    function renderChoiceButtons(container, select, emptyLabel) {
+      container.innerHTML = [...select.options].map((option) => {
+        const label = option.value ? option.textContent : emptyLabel;
+        const pressed = option.value === select.value;
+        return `<button type="button" data-value="${escapeHtml(option.value)}" aria-pressed="${pressed}"${select.disabled ? " disabled" : ""}>${escapeHtml(label)}</button>`;
+      }).join("");
+    }
+
+    function renderSelectionButtons() {
+      renderChoiceButtons(dom.buildingButtons, dom.buildingSelect, "All buildings");
+      renderChoiceButtons(dom.buildingFloorButtons, dom.buildingFloorSelect, "All Etages");
+    }
+
+    function populateFiltersAndSelectors() {
+      const rooms = state.csvRows;
+      const depts = [...new Set(rooms.map((r) => r[state.csvColumns.department]).filter(Boolean))].sort();
+      const floors = [...new Set(rooms.map((r) => r[state.csvColumns.floor]).filter(Boolean))].sort();
+      const statuses = [...new Set(rooms.map((r) => r[state.csvColumns.status]).filter(Boolean))].sort();
+
+      state.buildingChoices.clear();
+      for (const row of rooms) {
+        const key = getBuildingKey(row);
+        if (!key || state.buildingChoices.has(key)) continue;
+        const name = String(row[state.csvColumns.building] ?? "").trim();
+        const codeColumn = state.csvColumns.buildingCode === state.csvColumns.building
+          ? ""
+          : state.csvColumns.buildingCode;
+        const code = String(row[codeColumn] ?? "").trim();
+        state.buildingChoices.set(key, { name, code });
+      }
+
+      const buildings = [...state.buildingChoices.entries()]
+        .sort((a, b) => getBuildingLabel(a[1]).localeCompare(getBuildingLabel(b[1])));
+      dom.buildingSelect.innerHTML =
+        `<option value="">-- Choose Building --</option>` +
+        buildings.map(([key, building]) =>
+          `<option value="${escapeHtml(key)}">${escapeHtml(getBuildingLabel(building))}</option>`
+        ).join("");
+      dom.buildingSelect.disabled = buildings.length === 0;
+      dom.filterBuilding.innerHTML =
+        `<option value="">All Buildings</option>` +
+        buildings.map(([key, building]) =>
+          `<option value="${escapeHtml(key)}">${escapeHtml(getBuildingLabel(building))}</option>`
+        ).join("");
+
+      dom.filterDept.innerHTML =
+        `<option value="">All Departments</option>` +
+        depts.map((d) => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join("");
+      dom.filterFloor.innerHTML =
+        `<option value="">All Floors</option>` +
+        floors.map((f) => `<option value="${escapeHtml(f)}">${escapeHtml(f)}</option>`).join("");
+      dom.filterStatus.innerHTML =
+        `<option value="">All Statuses</option>` +
+        statuses.map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
+
+      dom.buildingFloorSelect.innerHTML = `<option value="">-- Choose Floor --</option>`;
+      dom.buildingFloorSelect.disabled = true;
+      dom.buildingRoomSelect.innerHTML = `<option value="">Choose building and floor first</option>`;
+      dom.buildingRoomSelect.disabled = true;
+      renderSelectionButtons();
+    }
+
+    function getFilteredRows() {
+      const building = dom.filterBuilding.value;
+      const dept = dom.filterDept.value;
+      const floor = dom.filterFloor.value;
+      const status = dom.filterStatus.value;
+      const q = dom.filterSearch.value.trim().toLowerCase();
+
+      return state.csvRows.filter((r) => {
+        if (building && getBuildingKey(r) !== building) return false;
+        if (dept && state.csvColumns.department && r[state.csvColumns.department] !== dept) return false;
+        if (floor && state.csvColumns.floor && r[state.csvColumns.floor] !== floor) return false;
+        if (status && state.csvColumns.status && r[state.csvColumns.status] !== status) return false;
+        if (q) {
+          const hay = Object.values(r).join(" ").toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function syncFilteredModelSelection() {
+      const hasActiveFilter = Boolean(
+        dom.filterBuilding.value ||
+        dom.filterDept.value ||
+        dom.filterFloor.value ||
+        dom.filterStatus.value ||
+        dom.filterSearch.value.trim()
+      );
+      return syncModelSelectionForRows(hasActiveFilter ? getFilteredRows() : []);
+    }
+
+    function getRoomIdentity(row) {
+      return JSON.stringify([
+        getBuildingKey(row),
+        String(row[state.csvColumns.floor] ?? "").trim(),
+        normalizeRoom(row[state.roomCol])
+      ]);
+    }
+
+    function getUniqueRoomRows(rows) {
+      const uniqueRows = new Map();
+      for (const row of rows) {
+        const key = getRoomIdentity(row);
+        if (!uniqueRows.has(key)) uniqueRows.set(key, row);
+      }
+      return [...uniqueRows.values()];
+    }
+
+    function getSpeckleAreaTotal(rows) {
+      const uniqueRows = getUniqueRoomRows(rows);
+      let total = 0;
+      let matchedRooms = 0;
+      for (const row of uniqueRows) {
+        const area = state.modelAreaByRoom.get(getRoomIdentity(row));
+        if (area === undefined) continue;
+        total += area;
+        matchedRooms += 1;
+      }
+      return { total, matchedRooms, roomCount: uniqueRows.length };
+    }
+
+    function getSelectionDescription(rows) {
+      if (state.selectedRecord || state.selectedRoom) {
+        const row = state.selectedRecord ||
+          state.roomMap.get(normalizeRoom(state.selectedRoom))?.[0] ||
+          rows[0];
+        const name = row && state.csvColumns.roomName ? row[state.csvColumns.roomName] : "";
+        return `Selected room ${state.selectedRoom}${name ? ` — ${name}` : ""}`;
+      }
+
+      const building = state.buildingChoices.get(dom.filterBuilding.value);
+      const buildingLabel = building ? getBuildingLabel(building) : "";
+      const floor = dom.filterFloor.value;
+      const roomCount = getUniqueRoomRows(rows).length;
+      if (buildingLabel && floor) return `${buildingLabel} • Etage ${floor} • ${roomCount} rooms`;
+      if (buildingLabel) return `${buildingLabel} • ${roomCount} rooms`;
+      if (floor) return `Etage ${floor} • ${roomCount} rooms`;
+      if (rows.length !== state.csvRows.length) return `Filtered selection • ${roomCount} rooms`;
+      return `All buildings • ${roomCount} rooms`;
+    }
+
+    function renderDashboard() {
+      renderSelectionButtons();
+      const rows = getFilteredRows();
+      const selectedRoomRows = state.selectedRoom
+        ? state.roomMap.get(normalizeRoom(state.selectedRoom)) || []
+        : [];
+      const hasRoomSelection = Boolean(state.selectedRoom || state.selectedRecord);
+      const scopeRows = state.selectedRecord
+        ? [state.selectedRecord]
+        : hasRoomSelection
+          ? selectedRoomRows
+          : rows;
+      const uniqueRows = getUniqueRoomRows(scopeRows);
+      const modelObjectCount = getModelObjectIdsForRows(uniqueRows).length;
+      const areaSummary = getSpeckleAreaTotal(uniqueRows);
+      const areaAvailable = state.speckleModelActive && areaSummary.matchedRooms > 0;
+      const stationCount = new Set(
+        uniqueRows.map((r) => String(r[state.csvColumns.department] ?? "").trim()).filter(Boolean)
+      ).size;
+
+      dom.kpiTotalRooms.textContent = String(uniqueRows.length);
+      dom.kpiMatchedRooms.textContent = state.speckleModelActive ? String(modelObjectCount) : "—";
+      dom.kpiTotalArea.textContent = areaAvailable ? areaSummary.total.toFixed(1) : "—";
+      dom.kpiTotalArea.title = "Sum of Speckle room Area properties for unambiguous room matches.";
+      dom.viewerSelectionArea.textContent = areaAvailable ? `${areaSummary.total.toFixed(1)} m²` : "—";
+      dom.viewerSelectionAreaHint.textContent = areaAvailable
+        ? `${areaSummary.matchedRooms.toLocaleString()} of ${areaSummary.roomCount.toLocaleString()} rooms have Speckle area data`
+        : state.speckleModelActive
+          ? "No unambiguous Speckle room area values for this selection."
+          : "Waiting for Speckle room properties.";
+      dom.kpiStationCount.textContent = state.csvColumns.department ? String(stationCount) : "—";
+      dom.selectionSummary.textContent = getSelectionDescription(rows);
+      dom.joinSummary.textContent = state.speckleModelActive
+        ? `${modelObjectCount} model items in scope`
+        : `${uniqueRows.length} rooms in scope`;
+
+      if (!state.csvHeaders.length) {
+        dom.dashTableHead.innerHTML = "";
+        dom.dashTableBody.innerHTML = "";
+        return;
+      }
+
+      dom.dashTableHead.innerHTML = `<tr>${state.csvHeaders.map((h) => `<th>${escapeHtml(h)}</th>`).join("")}</tr>`;
+      dom.dashTableBody.innerHTML = rows
+        .map((r) => {
+          const rowIndex = state.csvRows.indexOf(r);
+          const rNum = String(r[state.roomCol] ?? "");
+          const roomName = state.csvColumns.roomName ? r[state.csvColumns.roomName] : "";
+          const station = state.csvColumns.department ? r[state.csvColumns.department] : "";
+          const title = [
+            `Room ${rNum}`,
+            roomName && `Name: ${roomName}`,
+            station && `Station: ${station}`
+          ].filter(Boolean).join(" | ");
+          const isSel = state.selectedRecord
+            ? state.selectedRecord === r
+            : state.selectedRoom && normalizeRoom(state.selectedRoom) === normalizeRoom(rNum);
+          return `<tr title="${escapeHtml(title)}" data-row-index="${rowIndex}" class="${isSel ? "selected-row" : ""}" style="cursor:pointer;">${state.csvHeaders
+            .map((h) => `<td>${escapeHtml(r[h])}</td>`)
+            .join("")}</tr>`;
+        })
+        .join("");
+
+      dom.dashTableBody.querySelectorAll("tr").forEach((tr) => {
+        tr.addEventListener("click", () => {
+          selectRoomRecord(Number(tr.dataset.rowIndex));
+          switchTab("viewer");
+        });
+      });
+    }
+
+    function renderSelectedRoomRecords(records) {
+      if (!records.length) {
+        const message = state.selectedRoom
+          ? `<dt>Room Number</dt><dd class="mono">${escapeHtml(state.selectedRoom)}</dd><dt>CSV Match</dt><dd>Not found in loaded CSV</dd>`
+          : `<dt>Status</dt><dd>No room selected</dd>`;
+        dom.selectedRoomCard.innerHTML = message;
+        dom.csvDetailList.innerHTML = state.selectedRoom
+          ? message
+          : `<dt>Status</dt><dd>Select a room in the building panel, model, or dashboard</dd>`;
+        return;
+      }
+
+      const details = records.map((record, index) => {
+        const recordLabel = records.length > 1
+          ? `<dt>CSV Record</dt><dd>${index + 1} of ${records.length}</dd>`
+          : "";
+        return recordLabel + Object.entries(record)
+          .map(([key, value]) => `<dt>${escapeHtml(key)}</dt><dd>${escapeHtml(value || "—")}</dd>`)
+          .join("");
+      }).join("");
+      dom.selectedRoomCard.innerHTML = details;
+      dom.csvDetailList.innerHTML = details;
+    }
+
+    function syncBuildingSelection(row) {
+      const buildingKey = getBuildingKey(row);
+      if (buildingKey && state.buildingChoices.has(buildingKey)) {
+        dom.buildingSelect.value = buildingKey;
+        dom.filterBuilding.value = buildingKey;
+        dom.buildingFloorSelect.value = "";
+        updateBuildingFloors();
+        const floor = String(row[state.csvColumns.floor] ?? "").trim();
+        if (floor) {
+          dom.buildingFloorSelect.value = floor;
+          dom.filterFloor.value = floor;
+          updateBuildingRooms();
+        }
+        const index = state.csvRows.indexOf(row);
+        if (index >= 0) dom.buildingRoomSelect.value = String(index);
+      }
+    }
+
+    function selectRoomRecord(index) {
+      const record = state.csvRows[index];
+      if (!record) return;
+      state.selectedRoom = String(record[state.roomCol] ?? "");
+      state.selectedRecord = record;
+      syncBuildingSelection(record);
+      syncModelSelectionForRows([record]);
+      renderSelectedRoomRecords([record]);
+      renderDashboard();
+    }
+
+    function clearSelectedRoom() {
+      state.selectedRoom = "";
+      state.selectedRecord = null;
+      renderSelectedRoomRecords([]);
+    }
+
+    function updateSelectionFromFilters() {
+      clearSelectedRoom();
+      syncFilteredModelSelection();
+      renderDashboard();
+    }
+
+    function selectRoomByNumber(roomNumber) {
+      state.selectedRoom = roomNumber || "";
+      state.selectedRecord = null;
+
+      const records = state.roomMap.get(normalizeRoom(state.selectedRoom)) || [];
+      if (records.length === 1) {
+        state.selectedRecord = records[0];
+        syncBuildingSelection(records[0]);
+      }
+      syncModelSelectionForRows(records);
+      renderSelectedRoomRecords(records);
+      renderDashboard();
+    }
+
+    function setCsvLoadStatus(message, isError = false) {
+      dom.csvLoadStatus.textContent = message;
+      dom.csvLoadStatus.style.color = isError ? "var(--danger)" : "var(--muted)";
+    }
+
+    async function loadCsvFromUrl(url, sourcePath) {
+      setCsvLoadStatus(`Loading ${sourcePath}...`);
+      try {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const text = decodeCsvBytes(await response.arrayBuffer());
+        const rowCount = applyCsvData(text);
+        dom.csvRawText.value = text;
+        setCsvLoadStatus(`Loaded ${rowCount.toLocaleString()} rows from ${sourcePath}.`);
+        log(`Loaded ${sourcePath}.`);
+      } catch (error) {
+        const message = error?.message || String(error);
+        setCsvLoadStatus(`Could not load ${sourcePath}: ${message}`, true);
+        log(`CSV load failed for ${sourcePath}: ${message}`);
+      }
+    }
+
+    function loadBundledCsv() {
+      return loadCsvFromUrl("./data/AKH_Hyg_v1.csv", "data/AKH_Hyg_v1.csv");
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll(".tab-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.tab === tabName);
+      });
+      document.querySelectorAll(".tab-view").forEach((v) => {
+        v.classList.toggle("active", v.id === `tab-${tabName}`);
+      });
+    }
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    dom.buildingButtons.addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-value]");
+      if (!button || button.disabled) return;
+      dom.buildingSelect.value = button.dataset.value;
+      dom.buildingSelect.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+
+    dom.buildingFloorButtons.addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-value]");
+      if (!button || button.disabled) return;
+      dom.buildingFloorSelect.value = button.dataset.value;
+      dom.buildingFloorSelect.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+
+    dom.buildingSelect.addEventListener("change", () => {
+      dom.filterBuilding.value = dom.buildingSelect.value;
+      dom.filterFloor.value = "";
+      dom.buildingFloorSelect.value = "";
+      updateBuildingFloors();
+      updateSelectionFromFilters();
+    });
+
+    dom.buildingFloorSelect.addEventListener("change", () => {
+      dom.filterFloor.value = dom.buildingFloorSelect.value;
+      updateBuildingRooms();
+      updateSelectionFromFilters();
+    });
+
+    dom.buildingRoomSelect.addEventListener("change", () => {
+      if (dom.buildingRoomSelect.value !== "") {
+        selectRoomRecord(Number(dom.buildingRoomSelect.value));
+      }
+    });
+
+    dom.loadSampleCsvBtn.addEventListener("click", () => {
+      try {
+        const rowCount = applyCsvData(DEFAULT_CSV, "room_number");
+        dom.csvRawText.value = DEFAULT_CSV;
+        setCsvLoadStatus(`Loaded ${rowCount} sample rows.`);
+      } catch (error) {
+        const message = error?.message || String(error);
+        setCsvLoadStatus(`Sample CSV could not be loaded: ${message}`, true);
+        log(`Sample CSV load failed: ${message}`);
+      }
+    });
+
+    dom.loadLayoutLogbookBtn.addEventListener("click", () => {
+      loadCsvFromUrl("./data/Logbuch_testv1.csv", "data/Logbuch_testv1.csv");
+    });
+
+    dom.applyCsvBtn.addEventListener("click", () => {
+      try {
+        const rowCount = applyCsvData(dom.csvRawText.value, dom.roomNumberColSelect.value);
+        setCsvLoadStatus(`Linked ${rowCount.toLocaleString()} CSV rows.`);
+      } catch (error) {
+        const message = error?.message || String(error);
+        setCsvLoadStatus(`CSV could not be parsed: ${message}`, true);
+        log(`CSV parse failed: ${message}`);
+      }
+    });
+
+    dom.roomNumberColSelect.addEventListener("change", () => {
+      try {
+        const rowCount = applyCsvData(dom.csvRawText.value, dom.roomNumberColSelect.value);
+        setCsvLoadStatus(`Linked ${rowCount.toLocaleString()} CSV rows.`);
+      } catch (error) {
+        const message = error?.message || String(error);
+        setCsvLoadStatus(`CSV could not be parsed: ${message}`, true);
+        log(`CSV parse failed: ${message}`);
+      }
+    });
+
+    dom.csvFileInput.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const text = decodeCsvBytes(await file.arrayBuffer());
+        const rowCount = applyCsvData(text);
+        dom.csvRawText.value = text;
+        setCsvLoadStatus(`Loaded ${rowCount.toLocaleString()} rows from ${file.name}.`);
+      } catch (error) {
+        const message = error?.message || String(error);
+        setCsvLoadStatus(`CSV could not be loaded: ${message}`, true);
+        log(`CSV file load failed: ${message}`);
+      }
+    });
+
+    dom.filterBuilding.addEventListener("change", () => {
+      dom.buildingSelect.value = dom.filterBuilding.value;
+      dom.filterFloor.value = "";
+      dom.buildingFloorSelect.value = "";
+      updateBuildingFloors();
+      updateSelectionFromFilters();
+    });
+
+    dom.filterFloor.addEventListener("change", () => {
+      const buildingKey = dom.filterBuilding.value;
+      if (buildingKey && state.buildingChoices.has(buildingKey)) {
+        dom.buildingSelect.value = buildingKey;
+        dom.buildingFloorSelect.value = "";
+        updateBuildingFloors();
+        dom.buildingFloorSelect.value = dom.filterFloor.value;
+        updateBuildingRooms();
+      }
+      updateSelectionFromFilters();
+    });
+
+    [dom.filterDept, dom.filterStatus, dom.filterSearch].forEach((el) => {
+      el.addEventListener("input", updateSelectionFromFilters);
+      el.addEventListener("change", updateSelectionFromFilters);
+    });
+
+    dom.clearFiltersBtn.addEventListener("click", () => {
+      dom.filterDept.value = "";
+      dom.filterBuilding.value = "";
+      dom.filterFloor.value = "";
+      dom.filterStatus.value = "";
+      dom.filterSearch.value = "";
+      dom.buildingSelect.value = "";
+      dom.buildingFloorSelect.value = "";
+      updateBuildingFloors();
+      clearSelectedRoom();
+      state.selectionExtension?.clearSelection();
+      renderDashboard();
+    });
+
+    dom.csvRawText.value = "";
+    void loadBundledCsv();
+    void loadSpeckleModel();
+  </script>
+</body>
+</html>

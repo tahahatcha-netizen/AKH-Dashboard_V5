@@ -1,0 +1,16 @@
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.claude/
+*.swp
+node_modules/
+dist/
+test-results/
+screenshot-*.png
+test-*.js
+
+# Local environment / secrets
+.env
+*.local
