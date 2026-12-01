@@ -23,7 +23,7 @@ A static web application for viewing your Speckle Revit model (`https://app.spec
 
 ## GitHub Pages Deployment
 
-- Pushes to `main` trigger the workflow to run `npm ci`, build the static site, and deploy `dist/`.
+- For initial setup, enable GitHub Pages in repository **Settings → Pages** and select **GitHub Actions** as the source. Pushes to `main` then trigger the workflow to run `npm ci`, build the static site, and deploy `dist/`.
 - The GitHub Pages site and every file in `data/` are publicly accessible; this project includes sample data approved for public access. Do not replace it with confidential or personal data.
 - The app has no built-in authentication. Speckle project permissions are separate from GitHub Pages access.
 - For local testing, run `npm ci` and `npm start`; `server.js` serves the built site at `http://localhost:8080/`.
